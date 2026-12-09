@@ -1,0 +1,104 @@
+*keymap_stack.txt*  Stack-based keymap management for Neovim
+
+==============================================================================
+CONTENTS                                                       *keymap_stack*
+
+  1. Introduction ............................ |keymap_stack-introduction|
+  2. Setup .................................... |keymap_stack-setup|
+  3. Behavior ................................. |keymap_stack-behavior|
+  4. API ...................................... |keymap_stack-api|
+  5. Lua types ................................ |keymap_stack-types|
+
+==============================================================================
+1. INTRODUCTION                                      *keymap_stack-introduction*
+
+keymap_stack.nvim wraps |vim.keymap.set()| and |vim.keymap.del()| to maintain
+mapping stacks keyed by mode, buffer, and normalized left-hand side (lhs).
+Setting a mapping pushes a layer. Deleting a mapping removes the top layer and
+restores the layer beneath it.
+
+The plugin does not install itself automatically.
+
+==============================================================================
+2. SETUP                                                    *keymap_stack-setup*
+
+Initialize the plugin explicitly:
+
+>
+    local keymap_stack = require("keymap_stack")
+    keymap_stack.setup({ max_depth = 16, install = true })
+<
+
+setup({opts})                                               *keymap_stack.setup()*
+    Configure the plugin. opts.max_depth sets the positive integer maximum
+    number of retained entries in each stack (default: 16). opts.install
+    installs the wrappers unless it is false (default: true).
+
+install()                                                 *keymap_stack.install()*
+    Replace vim.keymap.set and vim.keymap.del with stack-aware functions and
+    attach buffer cleanup.
+
+uninstall()                                             *keymap_stack.uninstall()*
+    Restore the original vim.keymap functions and detach buffer cleanup.
+    Existing stacks are retained.
+
+==============================================================================
+3. BEHAVIOR                                               *keymap_stack-behavior*
+
+Each stack is independent for a mode, buffer, and normalized lhs. An existing
+mapping visible in that scope is captured on the first push and restored when
+layers above it are removed. Popping the final layer removes the mapping.
+
+Buffer targets nil and 0 refer to the global mapping scope; true refers to the
+current buffer; an integer refers to that buffer. Lhs notation such as
+<leader> and <Plug> is converted to termcodes before the stack is keyed.
+
+Stacks default to a maximum depth of 16. Identical consecutive entries are
+deduplicated. An entry with a _stack_tag replaces the earlier entry with that
+tag. Entries for wiped buffers are discarded on |BufWipeout|.
+
+To bypass the wrappers, use keymap_stack.raw.set() and
+keymap_stack.raw.del(). These are the original Neovim functions.
+
+==============================================================================
+4. API                                                         *keymap_stack-api*
+
+set(mode, lhs, rhs, opts)                                  *keymap_stack.set()*
+    Push a mapping for each mode in mode. Arguments follow |vim.keymap.set()|.
+    opts.buffer selects the buffer scope. opts._stack_tag optionally replaces
+    an earlier entry with the same tag.
+
+del(mode, lhs, opts)                                        *keymap_stack.del()*
+    Pop the top mapping layer for each mode. If a lower layer remains, restore
+    it; otherwise remove the mapping.
+
+clear(mode, lhs, opts)                                    *keymap_stack.clear()*
+    Drop the stack for each mode and delete the visible mapping.
+
+peek(mode, lhs, opts)                                      *keymap_stack.peek()*
+    Return the internal stack for the first mode. Each entry has rhs, opts,
+    tag, and from_existing fields. The returned table is the live stack; callers
+    should treat it as read-only.
+
+raw.set(mode, lhs, rhs, opts)                             *keymap_stack.raw.set()*
+raw.del(mode, lhs, opts)                                   *keymap_stack.raw.del()*
+    Original vim.keymap functions, which bypass stack management.
+
+==============================================================================
+5. LUA TYPES                                               *keymap_stack-types*
+
+LuaCATS declarations for public options, entries, captured mappings, stacks,
+and internal state are defined in lua/keymap_stack/types.lua. The public
+functions and internal helpers have parameter and return annotations in their
+respective Lua modules.
+
+The setup options are:
+
+    max_depth  integer  Positive maximum retained stack depth (default 16).
+    install    boolean  Install wrappers unless false (default true).
+
+Mapping options use Neovim's keymap options and additionally support the
+_stack_tag string. Stack entries use the keymap_stack.Entry type.
+
+==============================================================================
+ vim:tw=78:ts=8:noet:ft=help:norl:

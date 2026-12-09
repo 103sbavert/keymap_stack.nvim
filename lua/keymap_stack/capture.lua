@@ -1,6 +1,14 @@
+---@class keymap_stack.Capture
 local M = {}
 
+---Delete a mapping while tolerating Neovim's missing-mapping error (E31).
+---@param orig_del keymap_stack.DeleteFunction
+---@param mode string
+---@param lhs string
+---@param buf integer
+---@return nil
 function M.safe_del(orig_del, mode, lhs, buf)
+  ---@type keymap_stack.KeymapOptions
   local del_opts = buf ~= 0 and { buffer = buf } or {}
   local ok, err = pcall(orig_del, mode, lhs, del_opts)
   if not ok and err and not tostring(err):find("E31", 1, true) then
@@ -8,7 +16,13 @@ function M.safe_del(orig_del, mode, lhs, buf)
   end
 end
 
+---Capture the mapping currently visible for a mode, lhs, and buffer.
+---@param mode string
+---@param canon_lhs string
+---@param buf integer
+---@return keymap_stack.Entry|nil
 function M.capture_current(mode, canon_lhs, buf)
+  ---@type keymap_stack.CapturedMapping|nil
   local map
   if buf ~= 0 then
     if not vim.api.nvim_buf_is_valid(buf) then
@@ -28,6 +42,7 @@ function M.capture_current(mode, canon_lhs, buf)
     return nil
   end
 
+  ---@type keymap_stack.KeymapOptions
   local opts = {
     silent = map.silent == 1,
     noremap = map.noremap == 1,

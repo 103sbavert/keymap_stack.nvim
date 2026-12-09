@@ -20,5 +20,9 @@ build = {
     ["keymap_stack.core"] = "lua/keymap_stack/core.lua",
     ["keymap_stack.capture"] = "lua/keymap_stack/capture.lua",
     ["keymap_stack.autocmds"] = "lua/keymap_stack/autocmds.lua",
+    ["keymap_stack.types"] = "lua/keymap_stack/types.lua",
   },
+}
+copy_directories = {
+  "doc",
 }
